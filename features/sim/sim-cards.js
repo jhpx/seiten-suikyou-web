@@ -166,7 +166,7 @@ export function wrapArti (card) {
 }
 
 /* 一件圣遗物，1:1 复刻明细页卡片（miao.css 的 .item.arti）：套装图标斜压右上、名称压图上层、
-   主副词条表。少两样（用户要求）：评分胶囊、权重三档边框色。保留图标/+等级/名称/词条/强化命中圈。 */
+   主副词条表。不画评分胶囊与权重三档边框色，保留图标/+等级/名称/词条/强化命中圈。 */
 export function artiCard (a, editable, cw = {}) {
   if (a.empty) {
     const c = el('div', 'item arti empty')
@@ -216,7 +216,7 @@ export function artiCard (a, editable, cw = {}) {
     /* 权重三档色由 miao.css 的 .artis ul.detail li.great/.nouse 给，本文件不另写。 */
     const li = el('li', weightClass(Number(cw[key] ?? 0)))
     const lab = el('span', 'title')
-    /* 不渲染 i.eff（权重/有效率小数，用户要求隐藏）。 */
+    /* 不渲染 i.eff（权重/有效率小数）。 */
     const hit = s ? Math.min(5, (s.upNum || 0) - 1) : 0
     /* 词条名在前、强化圈号在后（同明细页「词条名 → 圈号」读法）。 */
     lab.append(el('span', 'label', (s || oldSub).label))

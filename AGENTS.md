@@ -69,7 +69,7 @@
 
 顺序分组（完整清单见 `index.html`）：基础层 `base` → 通用组件 `form` / `button` / `topbar` / `region` / `layout`
 → 首页模块 `advice` / `dialog`（弹窗 / 下拉壳）/ `filter` / `char-card` → 页面状态 `page-states` → 模拟页 `sim` → 报告单 `report`
-→ 评分规则 `rubric` → 明细页评分卡 `detail-base` / `score-card` / `item-card` / `ysin` / `damage`（前四个里除 `ysin` 外是原 `miao.css` 的移植部分，`ysin` 是新增的独立评分区）。
+→ 评分规则 `rubric` → 明细页评分卡 `detail-base` / `score-card` / `item-card` / `ysin` / `damage`（其中 `ysin` 是独立评分区）。
 `ysin.css` 必须排在 `damage.css` 之前：`test/server.ts` 钉住了 `damage.css` 是最后一个。
 
 两处容易改错的层叠依赖：

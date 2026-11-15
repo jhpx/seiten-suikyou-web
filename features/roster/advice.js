@@ -159,8 +159,8 @@ function charRows (s) {
  * 件多的高一截，一眼比得出谁的池子大（件数右边也写着，条只是让「多」看得见）。
  *
  * 这里只管「有几格、每格什么颜色」，**一个像素都不算**：条宽由 CSS 的 grid
- * 按格子数自己撑出来（见 style.css .advice-strip 的注释）。曾经在这里用 calc 拼过宽度，
- * 那是嵌套 var 引用，部分引擎解不开会让整条塌成 0 宽 —— 别加回来。 */
+ * 按格子数自己撑出来（见 style.css .advice-strip 的注释）。别用 calc 拼宽度：
+ * 嵌套 var 引用在部分引擎里解不开，整条会塌成 0 宽。 */
 function heatBar (s) {
   const bar = el('span', 'advice-strip')
   const list = allPieces(s).sort((a, b) =>

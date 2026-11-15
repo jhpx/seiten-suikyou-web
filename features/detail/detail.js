@@ -43,14 +43,14 @@ function renderDetail () {
   cont.append(buildBasic(av))
 
   /* 喵喵评分：只有「深标题栏 + 全透内容」两段。规则控件坐标题栏（换规则会重算
-     整块分数、档位、逐件分），评分统计 + 装备卡 + 免责句都在内容里，不再单列尾行。
+     整块分数、档位、逐件分），评分统计 + 装备卡 + 免责句都在内容里。
      外壳规格在 detail-base.css 的「评分板块」一节，两块共用。 */
   const miaoBlock = el('div', 'score-block miao')
   const miaoHead = el('div', 'score-block-head')
   miaoHead.append(el('span', 'dot'), el('span', 'name', T('miaoSection')))
   const miaoBody = el('div', 'score-block-body')
   miaoBody.append(buildProfileDetail(av, miaoHead))
-  /* 免责句就是内容区最后一行小字，不再有一条独立的深色尾带 */
+  /* 免责句是内容区最后一行小字 */
   const miaoNotice = el('div', 'block-notice')
   richText(miaoNotice, T('artisNotice'))
   miaoBody.append(miaoNotice)
@@ -72,7 +72,7 @@ function renderDetail () {
   cont.append(dmgBox)
   loadDamage(av, dmgBox)
 
-  /* 这行报数据时间，不再抄一遍评级/规则名（评分卡与板块标题栏里已经有了） */
+  /* 这行只报数据时间 */
   cont.append(el('div', 'pd-scored-at', `${T('scoredAt')} ${av.fetchedAt || '—'}`))
 
   fitLongText()
@@ -141,9 +141,8 @@ function buildBasic (av) {
   /* 面板属性表：图标 + 名称 + 权重胶囊 + 总值 +（基础值 / 绿字） */
   if (av.attrTable?.length) {
     /* attr-tall：面板超过 8 行时给 .basic 加一条 class 撑开底部空间。
-       面板的 7 个固定项之外，dmg/phy/heal 是按需出行的，行数在 8~9 之间浮动。9 行时右侧信息列会
-       顶进下方评分卡（实测压 1px）。以前用 CSS 的 min-height 解决，那会给只有 8 行的角色凭空多留空白 ——
-       改成「按需」：只有真的多出一行时才撑。 */
+       7 个固定项之外，dmg/phy/heal 按需出行，行数在 8~9 之间浮动；9 行时右侧信息列会
+       顶进下方评分卡。只在真的多出一行时才撑，别给 8 行的角色凭空留白。 */
     const tall = av.attrTable.length > 8 ? ' attr-tall' : ''
     const ul = el('ul', 'char-attr' + tall)
     for (const r of av.attrTable) {
@@ -182,7 +181,6 @@ function buildBasic (av) {
     basic.append(cons)
   }
 
-  /* 喵喵规则免责句不再浮在角色卡右下角：它现在是评分板块内容末尾的一行小字。 */
   return basic
 }
 
@@ -252,7 +250,7 @@ function buildProfileDetail (av, head) {
   /* 总栏（左边那格「38.6 / 45.8」）优先用 score 里的角色级权威值：它和下面五件部件格
      同源、只是按角色求和，所以「总栏 = 五格之和」能对上账。
      「总」= 有效 + 无效 —— 无效词条现在不单独显示，但它是分母的一部分，不能丢。
-     只有老接口没带 effValid/effInvalid 时才退回把五件加起来，避免整块显示空白。 */
+     没带 effValid/effInvalid 时退回把五件加起来，避免整块显示空白。 */
   const sumValid = Number(av.score?.effValid ?? NaN)
   const sumInvalid = Number(av.score?.effInvalid ?? NaN)
   const hasScoreEff = Number.isFinite(sumValid) && Number.isFinite(sumInvalid)
@@ -344,10 +342,26 @@ async function loadRubric (av, ctl) {
      原生 select 不打省略号，会被从半个字切开。量一下再定字号。 */
   fitSelectText(sel)
 
+  /* 触发条件跟在下拉旁边：选中哪套规则就显示哪套的条件。自动模式没有选中项，
+     用评分卡上「自动匹配到哪条」反查那套规则的条件。 */
+  const condEl = el('span', 'rubric-cond')
+  const autoName = data.rubrics.find(s => s.label === (av.score.rubricLabel || av.score.classTitle))?.name ?? null
+  const paintCond = (name) => {
+    const hit = data.rubrics.find(s => s.name === name)
+    const cond = hit?.cond || ''
+    condEl.textContent = cond ? T('rubricCond', { cond }) : ''
+    condEl.hidden = !cond
+    /* 长条件挤在下拉右侧会折成五六行，放进整行才读得下 */
+    condEl.classList.toggle('rubric-cond-long', cond.length > 40)
+  }
+  ctl.after(condEl)
+  paintCond(data.current ?? autoName)
+
   /* 失败回滚到「页面渲染时生效的那个」—— 成功后整页重画，这个闭包随之作废，只有失败路径用得上 */
   const confirmed = data.current ?? ''
   sel.addEventListener('change', async () => {
     const next = sel.value || null
+    paintCond(next ?? autoName)
     sel.disabled = true
     try {
       await api(`accounts/${av.uid}/characters/${av.avatarId}/rubric`, {
@@ -362,6 +376,7 @@ async function loadRubric (av, ctl) {
     } catch (e) {
       banner(e.message, 'err')
       sel.value = confirmed
+      paintCond(confirmed || autoName)
       sel.disabled = false
     }
   })

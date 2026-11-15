@@ -25,7 +25,7 @@ web/
 │   ├── page-states.css   #   明细页外壳 / 占位 / 加载蒙版 / 页脚
 │   ├── sim.css           #   模拟比对页（含对装备卡的覆盖）
 │   ├── report.css        #   评定报告单（离屏排版 → 出图）
-│   ├── rubric.css        #   评分规则下拉
+│   ├── rubric.css        #   评分规则下拉 / 触发条件
 │   ├── detail-base.css   #   明细页画布 / 立绘 / 属性表 / 命座
 │   ├── score-card.css    #   圣遗物总分卡与评分区底色
 │   ├── item-card.css     #   武器与 5 件圣遗物卡 / 档位色

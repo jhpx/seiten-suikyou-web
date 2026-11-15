@@ -30,3 +30,19 @@
 }
 .arti-rubric-select:disabled { opacity: .6; }
 .arti-rubric-select option { background: #1a1f2b; color: #e7e0d0; }
+
+/* 下拉旁的触发条件：跟着选中规则变。有下拉时把控件钉住，
+   别让它被条件文本挤窄（下拉字号是按宽度量出来的）。 */
+.score-block.miao .score-block-head { flex-wrap: wrap; }
+.score-block-head .block-control.has-select { flex-shrink: 0; }
+.score-block-head .rubric-cond {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 15px;
+  color: rgba(255, 255, 255, .62);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 长条件改成占满标题栏整行，短条件仍贴在下拉旁边 */
+.score-block-head .rubric-cond.rubric-cond-long { flex-basis: 100%; }

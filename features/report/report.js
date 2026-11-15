@@ -97,8 +97,7 @@ function renderRow (av, no) {
 
   row.append(who, elem)
 
-  /* 等级和总分各占一列、各有各的表头；早先挤在一格写「等级 / 总分」，
-     读者得自己把徽章和数字对上号，窄了还会挤掉数字。 */
+  /* 等级和总分各占一列、各有各的表头：挤在一格读者得自己把徽章和数字对上号。 */
   const gradeCell = el('div', 'rp-grade-cell')
   gradeCell.append(el('span', 'rp-grade ' + gradeClass(av.score.markClass), rankOf(av.score.markClass)))
   row.append(gradeCell, el('div', 'rp-score', av.score.mark))

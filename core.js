@@ -102,7 +102,7 @@ export const state = {
   filter: { elem: [], rank: [], weight: [], set: [], star: [] },
   /* 首页卡片显示模式：weapon = 武器块（默认）/ artis = 圣遗物套装块 */
   rosterMode: 'weapon',
-  /* YSIN 总开关：由 /api/meta 的 ysinEnabled 给，默认开（老后端没这个字段时照旧显示）。
+  /* YSIN 总开关：由 /api/meta 的 ysinEnabled 给，默认开。
      关掉后首页不画口径切换和 YSIN 排序项、明细页不画 YSIN 板块，也不发 YSIN 请求。 */
   ysinEnabled: true,
   /* 首页卡片上的评分口径：miao = 喵喵评分（默认）/ ysin = YSIN 评分。
@@ -254,6 +254,11 @@ export function showView (name) {
      ⚠️ 模拟页也收顶栏：它是明细页的下一步，同样用不上那一排。
      ⚠️ 评定报告没有视图：首页按钮一点直接出图下载（见 features/report/report-shot.js）。 */
   document.body.classList.toggle('on-detail', onDetail || onSim)
+  /* 首页重新显示时再量一次网格限高：在明细页里重画首页，那会儿首页是隐藏的，量不到卡片高度 */
+  if (name === 'roster') {
+    const slot = document.querySelector('#view-roster .rf-grid')
+    if (slot) reg.fitRosterGrid?.(slot)
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -313,11 +318,8 @@ export function openDetail (avatarId) {
 /* 新数据到手后统一走这里：记地址、换账号时清掉「排序/筛选」这份临时状态、重画、回首页 */
 export function applyView (view) {
   /* ⚠️ uid 在 `view.account.uid` 里，**账号视图顶层没有 uid**（每个 avatar 也各带一份）。
-     早先这里写的是 `view.uid`，于是 state.uid 一直是 undefined —— 两个后果：
-       ① `switched` 永远是 false，换账号时排序/筛选不重置（本该有的那个修复等于没生效）；
-       ② 模拟比对页拿 state.uid 拼接口，拼出 `accounts/undefined/.../simulator` 全部 404，
-          装备目录拿不到、改完也不重算（页面只显示「伤害计算中…」，右栏永远是账号原值）。
-     取 account.uid 就好，别再用 view.uid。 */
+     拿错成 undefined 的话，换账号时排序/筛选不重置，模拟比对页还会拼出
+     `accounts/undefined/.../simulator` 全部 404。 */
   const uid = view.account?.uid ?? null
   /* 换了账号（上一份的 uid 跟这次不同）→ 排序和筛选是「在这份名单里找人」的临时状态，
      不能从上一个账号泄漏过来，否则会出现「不同账号排序不一样」的假象。同账号刷新不动它。 */

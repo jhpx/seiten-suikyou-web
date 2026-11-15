@@ -63,7 +63,7 @@ function renderAccountHeader (acct) {
  * 整卡挂一个提示的话，鼠标停在武器上却报角色等级，答非所问。
  *
  * 卡片两段：ⓐ 画像区（四个角：元素图标 / 等级 / 评分 / 评级）ⓑ 武器块（白底）。
- * 分数不再单独占一条通栏黑带（黑带 + 白条上下叠会把卡片切成四段，太重），
+ * 分数贴在画像区里，不另起一条通栏黑带（上下叠会把卡片切成四段，太重），
  * 但它自己那块半透明黑底不能省 —— 星级橙底/紫底上奶白字不垫底看不清（见 style.css 的 .cc-score）。
  */
 /*
@@ -292,6 +292,9 @@ function fitRosterGrid (slot) {
   const first = grid?.querySelector('.char-card')
   if (!first) return
   const cardH = first.offsetHeight
+  /* 首页隐藏时量出来是 0，别拿它写限高（只剩三道 gap = 30px，角色区会被压成一条）；
+     留着上一次的值，等首页重新显示时由 showView 再量一次 */
+  if (!cardH) return
   const gap = parseFloat(getComputedStyle(grid).rowGap) || 10
   slot.style.maxHeight = (4 * cardH + 3 * gap) + 'px'
 }
@@ -317,4 +320,5 @@ function swapRosterFoot () {
 reg.renderRoster = renderRoster
 reg.renderRosterGrid = renderRosterGrid
 reg.swapRosterFoot = swapRosterFoot
+reg.fitRosterGrid = fitRosterGrid
 reg.paintRosterScores = paintRosterScores
