@@ -256,9 +256,10 @@ function renderFilterBar (view) {
 
   /* 顺序 = 两颗状态钮（左）｜排序 + 筛选（右，两颗挨在一起）。
      左边两颗是「状态」（当前看什么、当前按哪把尺子评），右边两颗是「操作」（弹窗去选），按性质分边站。
-     评分口径那颗紧挨着「武器 / 圣遗物」：两者都是点一下就换状态的状态钮。 */
+     评分口径那颗紧挨着「武器 / 圣遗物」：两者都是点一下就换状态的状态钮。
+     YSIN 总开关关掉时只剩一颗 —— 只有喵喵一套评分，没必要留个切不动的按钮。 */
   bar.append(viewSwitch())
-  bar.append(scoreSwitch())
+  if (state.ysinEnabled) bar.append(scoreSwitch())
   bar.append(sortPanel())
   bar.append(filterPanel(view))
 

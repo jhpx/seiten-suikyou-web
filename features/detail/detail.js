@@ -58,10 +58,13 @@ function renderDetail () {
   cont.append(miaoBlock)
 
   /* YSIN 独立评分板块：夹在装备卡与伤害计算之间。伤害算得准的话本来就是固定值，
-     变动的是装备，所以这块贴着装备、在伤害表之上。同样先放 loading 占位，数据到了再填。 */
-  const ysinBox = el('div', 'ysin-wrap')
-  cont.append(ysinBox)
-  loadYsin(av, ysinBox)
+     变动的是装备，所以这块贴着装备、在伤害表之上。同样先放 loading 占位，数据到了再填。
+     总开关关掉时整块不画 —— 截图那边本来就允许没有 .ysin-wrap（见 detail-screenshot.js）。 */
+  if (state.ysinEnabled) {
+    const ysinBox = el('div', 'ysin-wrap')
+    cont.append(ysinBox)
+    loadYsin(av, ysinBox)
+  }
 
   /* 伤害计算（miao 明细页下侧的「伤害计算」表）：先放一个 loading 骨架占位，数据到了再填 ——
      renderDetail 是同步的（reg 契约），而伤害要跑一遍评分内核。 */

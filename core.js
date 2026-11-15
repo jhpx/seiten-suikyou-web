@@ -102,6 +102,9 @@ export const state = {
   filter: { elem: [], rank: [], weight: [], set: [], star: [] },
   /* 首页卡片显示模式：weapon = 武器块（默认）/ artis = 圣遗物套装块 */
   rosterMode: 'weapon',
+  /* YSIN 总开关：由 /api/meta 的 ysinEnabled 给，默认开（老后端没这个字段时照旧显示）。
+     关掉后首页不画口径切换和 YSIN 排序项、明细页不画 YSIN 板块，也不发 YSIN 请求。 */
+  ysinEnabled: true,
   /* 首页卡片上的评分口径：miao = 喵喵评分（默认）/ ysin = YSIN 评分。
      两套评分不换算、不共用评级：喵喵那套给「分数 + 评级」，YSIN 那套给「词条分 + 数据分」。 */
   scoreMode: 'miao',

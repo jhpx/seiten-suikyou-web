@@ -26,8 +26,13 @@ const SORT_FIELDS = [
 ]
 /* 这两个字段的排序值来自 YSIN 分数，别的字段不是 */
 const isYsinField = (key) => key === 'ysinSub' || key === 'ysinGear'
+/* YSIN 总开关关掉时，这两个字段从排序面板里撤掉；链里万一残留了（后端开关中途变了），
+   也不让它参与排序 —— 那两条接口已经不在，分数根本拿不到。 */
+const ysinOn = () => state.ysinEnabled
+const activeFields = () => ysinOn() ? SORT_FIELDS : SORT_FIELDS.filter(f => !isYsinField(f.key))
+const activeSort = () => ysinOn() ? state.sort : state.sort.filter(s => !isYsinField(s.key))
 /* 当前排序链里有没有 YSIN 分数 —— 有的话，分数没到位前排出来的顺序是错的 */
-const hasYsinSort = () => state.sort.some(s => isYsinField(s.key))
+const hasYsinSort = () => activeSort().some(s => isYsinField(s.key))
 const sortFieldLabel = (key) => {
   const f = SORT_FIELDS.find(x => x.key === key)
   return f ? T(f.labelKey) : key
@@ -46,12 +51,13 @@ function sortPanel () {
   btn.append(text, caret)
 
   const paintBtn = () => {
-    const n = state.sort.length
+    const chain = activeSort()
+    const n = chain.length
     if (!n) text.textContent = T('sortBy')
-    else if (n === 1) text.textContent = `${T('sortBy')}：${sortFieldLabel(state.sort[0].key)}`
+    else if (n === 1) text.textContent = `${T('sortBy')}：${sortFieldLabel(chain[0].key)}`
     else text.textContent = `${T('sortBy')}：${T('sortMulti')}`
     /* 单条件才有方向可报；多条件/没排序留空，别画一个不成立的 ▼ */
-    caret.textContent = n === 1 ? (state.sort[0].dir === 'asc' ? '▲' : '▼') : ''
+    caret.textContent = n === 1 ? (chain[0].dir === 'asc' ? '▲' : '▼') : ''
     btn.classList.toggle('active', n > 0)
   }
 
@@ -67,7 +73,7 @@ function sortPanel () {
 
 /* 排序弹窗：草稿 = state.sort 的一份拷贝，确定才写回 */
 function openSortDialog (paintBtn) {
-  const draft = state.sort.map(s => ({ ...s }))
+  const draft = activeSort().map(s => ({ ...s }))
   const dlg = openDialog({
     title: T('sortBy'),
     onOk: () => {
@@ -76,7 +82,7 @@ function openSortDialog (paintBtn) {
       refreshRosterGrid()
       /* 选了 YSIN 分数排序，而这份数据还没拉过：先去要一份，回来再排一次。
          没这一步的话，所有角色都没有分，排序等于没排（看着像随机序）。 */
-      if (draft.some(s => isYsinField(s.key)) && !scoresReady()) {
+      if (ysinOn() && draft.some(s => isYsinField(s.key)) && !scoresReady()) {
         void ensureScores().then(() => refreshRosterGrid())
       }
     },
@@ -88,7 +94,7 @@ function openSortDialog (paintBtn) {
     body.innerHTML = ''
     const inChain = new Set(draft.map(s => s.key))
     /* 已选项按链顺序排前，未选项跟后 —— 用户一眼看出当前优先级 */
-    const order = [...draft.map(s => s.key), ...SORT_FIELDS.map(f => f.key).filter(k => !inChain.has(k))]
+    const order = [...draft.map(s => s.key), ...activeFields().map(f => f.key).filter(k => !inChain.has(k))]
     for (const key of order) {
       const row = el('div', 'rf-sort-row')
       const pos = draft.findIndex(s => s.key === key)
@@ -150,7 +156,7 @@ function sortAvatars (list) {
     return 0
   }
   return [...list].sort((a, b) => {
-    for (const { key, dir } of state.sort) {
+    for (const { key, dir } of activeSort()) {
       const va = val(a, key), vb = val(b, key)
       /* 「没有分」的角色一律排最后 —— 升序降序都一样，不能当 0 混进去。
          两边都没有分时不算这一条，继续比下一条。 */

@@ -98,6 +98,8 @@ export function scoresReady () {
  * 那时候同样需要这份数（见 sort.js）。
  */
 export async function ensureScores () {
+  /* YSIN 关掉时连请求都不发：后端那条路径也没挂，发了只会拿到 404 */
+  if (!state.ysinEnabled) return
   try {
     await loadScores()
   } catch (e) {

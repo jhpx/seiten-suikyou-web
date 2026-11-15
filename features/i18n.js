@@ -9,6 +9,8 @@ import { $, state, T, api, uidApiUrl, syncUrl, showLoading, renderAll, banner } 
 async function loadMeta (locale) {
   const meta = await api(`meta?locale=${encodeURIComponent(locale)}`)
   state.ui = meta.ui || {}
+  /* YSIN 总开关：接口没给这个字段（老版本后端）时按开启处理 */
+  state.ysinEnabled = meta.ysinEnabled !== false
   state.weightOptions = meta.weightOptions || []
   return meta
 }

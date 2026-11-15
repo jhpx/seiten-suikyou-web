@@ -108,7 +108,8 @@ function paintScores (card, av) {
   const right = card.querySelector('.cc-rank')
   if (!left || !right) return
 
-  if (state.scoreMode === 'ysin') {
+  /* 口径是 YSIN、且总开关开着才画 YSIN 的那两个角 */
+  if (state.ysinEnabled && state.scoreMode === 'ysin') {
     const s = ysinScoreOf(av.avatarId)
     /* 三种状态别混：还没拉到（undefined）画省略号，没有适用流派（null）画破折号 */
     const num = (v) => s === undefined ? '…' : (v == null ? '—' : Number(v).toFixed(1))
@@ -251,7 +252,7 @@ function renderRoster () {
 
   /* YSIN 分数什么时候要拉：显示口径是 YSIN 时要，按 YSIN 分数排序时也要 ——
      同一份数据有缓存，两种情况都只要一份（见 score.js 的 ensureScores）。 */
-  if (state.scoreMode === 'ysin' || hasYsinSort()) {
+  if (state.ysinEnabled && (state.scoreMode === 'ysin' || hasYsinSort())) {
     const wasReady = scoresReady()
     void ensureScores().then(() => {
       /* 分数到位前排出来的顺序是错的（人人算「没有分」）—— 拿到数再排一次 */

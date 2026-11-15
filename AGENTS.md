@@ -58,6 +58,7 @@
 - 模块顶层的注册代码属于启动流程的一部分。新增注册逻辑时，确保入口会加载对应模块，并检查模块加载顺序。`features/dialog.js` 的全局监听同理，由 `bootstrap.js` 显式副作用引入。
 - `features/roster/filter-options.js` 只依赖 `core.js`：`filter.js` 从它取筛选项候选、`roster.js` 从它取 `filteredAvatars()`，模块之间不必互相 import。候选计算和按条件过滤都属于这一层，别再往 `core.js` 或 `sort.js` 塞。
 - 后端负责提供业务数据、评分结果和本地化文本；前端负责呈现与交互。不要在前端复制后端已有的业务规则或硬编码由后端提供的游戏数据和本地化词条。
+- `state.ysinEnabled` 来自 `/api/meta` 的 `ysinEnabled`，默认开。关掉时首页（评分口径按钮、YSIN 排序项、分数拉取、卡片 YSIN 两角）与明细页（YSIN 板块）都不渲染，也默认不调用那两条 YSIN 接口 —— 接口本身照常提供，开关只管前端；新增 YSIN 相关界面时同样要认这个开关。
 
 ## 样式模块与加载顺序
 
