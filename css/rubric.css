@@ -46,3 +46,32 @@
 }
 /* 长条件改成占满标题栏整行，短条件仍贴在下拉旁边 */
 .score-block-head .rubric-cond.rubric-cond-long { flex-basis: 100%; }
+
+/* 配装适配：平时只留一个小按钮，点开才在标题栏占整行；没触发适配时按钮都不画 */
+.score-block-head .rubric-tune-btn {
+  flex: none;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 11px;
+  padding: 1px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  color: rgba(255, 255, 255, .62);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.score-block-head .rubric-tune-btn:hover { color: #e7e0d0; }
+.score-block-head .rubric-tune-btn::after { content: ' ▾'; }
+.score-block-head .rubric-tune-btn[aria-expanded='true']::after { content: ' ▴'; }
+.score-block-head .rubric-tune-list {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 0 2px;
+  font-size: 11px;
+  line-height: 15px;
+  color: rgba(255, 255, 255, .72);
+}
+.score-block-head .rubric-tune-item { white-space: normal; overflow-wrap: anywhere; }

@@ -213,6 +213,34 @@ function buildProfileDetail (av, head) {
   ruleCtl.append(el('span', 'ctl-label', T('rule')), el('span', 'ctl-value', ruleName || '—'))
   head.append(ruleCtl)
 
+  /* 配装适配是解释性信息，平时收起：标题栏只留一个小按钮，点开才占整行列出每条权重变化。
+     没触发适配时整块不画。每条的来源用整包视图里已有的武器名/精炼档，套装只有绝缘4 一种。 */
+  if (av.adaptations?.length) {
+    const tuneBtn = el('button', 'rubric-tune-btn', T('adaptToggle', { n: av.adaptations.length }))
+    tuneBtn.type = 'button'
+    tuneBtn.setAttribute('aria-expanded', 'false')
+    let tuneList = null
+    tuneBtn.addEventListener('click', () => {
+      if (tuneList) {
+        tuneList.remove()
+        tuneList = null
+        tuneBtn.setAttribute('aria-expanded', 'false')
+        return
+      }
+      tuneList = el('div', 'rubric-tune-list')
+      for (const a of av.adaptations) {
+        const source = a.kind === 'weapon'
+          ? `${av.weapon?.name || av.weapon?.sName || ''}·${T('refine')}${av.weapon?.affix ?? 1}`
+          : T('adaptSet')
+        tuneList.append(el('div', 'rubric-tune-item',
+          `${source} → ${a.label} ${a.from} → ${a.to} (+${a.delta})`))
+      }
+      head.append(tuneList)
+      tuneBtn.setAttribute('aria-expanded', 'true')
+    })
+    head.append(tuneBtn)
+  }
+
   const infoBox = el('div', 'arti-info')
   /* ⚠️ 后端 allAttr 固定是 10 个槽位（Array.from({length:10})），没词条的位置是 {}，
      所以要数真正有 key 的，不能看数组长度。 */
