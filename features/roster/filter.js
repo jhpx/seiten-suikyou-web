@@ -23,7 +23,7 @@
  * 排序面板由 sort.js 提供（renderFilterBar 直接拼进来）。
  */
 
-import { $, state, T, el, imgError, refreshRosterGrid, swapRosterFoot, reg } from '../../core.js'
+import { $, state, T, el, imgError, trashIcon, refreshRosterGrid, swapRosterFoot, reg } from '../../core.js'
 import { closeMenus, closeModal, openDialog } from '../dialog.js'
 import { rosterElems, rosterRanks, rosterSets, rosterStars, dropStaleFilter } from './filter-options.js'
 import { sortPanel } from './sort.js'
@@ -249,6 +249,20 @@ function viewSwitch () {
   return btn
 }
 
+/* 删除模式入口：一只线框垃圾桶就够，说明放 aria-label（全站不写 title）。
+   开和关都走 reg.toggleManage —— 卡片上的 × 和下面那条由 roster.js 一起重画。 */
+function manageBtn () {
+  const btn = el('button', 'rf-manage-btn')
+  btn.type = 'button'
+  btn.append(trashIcon())
+  btn.setAttribute('aria-label', T('deleteScores'))
+  btn.classList.toggle('on', state.manage)
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('on', !!reg.toggleManage?.())
+  })
+  return btn
+}
+
 function renderFilterBar (view) {
   /* 换 UID / 重画首页时把可能还开着的弹窗收掉 —— 它的候选是按上一份名单算的，留着就是脏的 */
   closeModal()
@@ -262,6 +276,7 @@ function renderFilterBar (view) {
   if (state.ysinEnabled) bar.append(scoreSwitch())
   bar.append(sortPanel())
   bar.append(filterPanel(view))
+  bar.append(manageBtn())
 
   return bar
 }

@@ -542,10 +542,6 @@
 }
 /* 「还原」跟「改」长得完全一样：它俩是同一组操作，一眼看去是两颗等价的按钮。
    别再给还原单独染模拟色 —— 那会让「还原」看着像另一种状态标记（用户明确要求普通白） */
-#view-sim .sim-inbtn:hover {
-  color: var(--gold-lt);
-  border-color: var(--gold-line-hi);
-}
 #view-sim .sim-inbtn:active {
   transform: translateY(1px);
 }
@@ -651,9 +647,6 @@
   border-radius: 8px;
   color: #e7e0d0; font-size: 12px; font-weight: 600;
   cursor: pointer; white-space: nowrap;
-}
-.sim-editbtn:hover, .sim-subdel:hover, .sim-submore:hover {
-  border-color: var(--gold-line-hi); color: var(--gold-lt);
 }
 .sim-subdel { width: 30px; padding: 0; font-size: 16px; line-height: 1; }
 /* 左栏的隐形占位钮：宽度照留、内容不画，专门用来让两栏的副词条折行一致 */

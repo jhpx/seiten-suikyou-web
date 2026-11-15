@@ -26,6 +26,17 @@
   display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
   margin-bottom: 12px;
 }
+/* 删除模式开关：跟筛选条其它控件同一套深色玻璃 + 金描边，激活时转红。
+   画一只线框垃圾桶，说明放 aria-label，不写可见文字。 */
+.rf-manage-btn {
+  height: 30px; min-width: 30px; padding: 0 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ctrl-bg); border: 1px solid var(--gold-line);
+  border-radius: var(--radius-sm); color: var(--ink-2);
+  font-size: 16px; line-height: 1; cursor: pointer;
+}
+.rf-manage-btn svg { width: 15px; height: 15px; display: block; }
+.rf-manage-btn.on { background: #a32d2d; border-color: #a32d2d; color: #fff; }
 /* 视图切换：**一颗循环按钮**（点一下换下一个视图），不是左右分段的 segmented ——
    分段壳天生只画得下两半，加第三个视图就得重排版；循环按钮只报「当前是哪个」。
    位置在筛选条最左，右边两颗（排序/筛选）靠 margin-left:auto 一起顶到右侧。
@@ -42,7 +53,6 @@
   cursor: pointer;
   transition: background .16s ease, border-color .16s ease;
 }
-.rf-switch-btn:hover { background: var(--gold-lt); border-color: var(--gold-lt); }
 /* 排序那颗：把它和漏斗一起顶到最右（margin-left:auto 吃掉中间剩余空间）。
    两颗是同类的「弹窗触发器」，挨在一起，中间只留筛选条本身的 6px gap */
 .rf-sort { margin-left: auto; }
@@ -98,7 +108,6 @@
   cursor: pointer;
   transition: border-color .14s ease, color .14s ease, background .14s ease;
 }
-.rf-chip:hover { border-color: rgba(211, 188, 142, .5); color: var(--gold-lt); }
 .rf-chip.active {
   background: rgba(211, 188, 142, .16);
   border-color: var(--gold-line-hi);
@@ -132,7 +141,6 @@
   color: var(--ink-2); font-size: 12px; line-height: 1; cursor: pointer;
   transition: border-color .14s ease, color .14s ease, background .14s ease;
 }
-.rf-sort-mini:hover:not(:disabled) { border-color: rgba(211, 188, 142, .5); color: var(--gold-lt); background: rgba(211, 188, 142, .12); }
 .rf-sort-mini:disabled { opacity: .3; cursor: default; }
 .rf-sort-add { color: var(--gold-lt); border-color: rgba(211, 188, 142, .4); }
 .rf-sort-hint { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); color: rgba(240, 236, 225, .45); font-size: 11px; line-height: 1.4; }
@@ -146,6 +154,5 @@
   font-size: 12px; letter-spacing: .04em; text-align: left; white-space: nowrap;
   cursor: pointer;
 }
-.rf-opt:hover { background: rgba(211, 188, 142, .12); color: var(--cream); }
 .rf-opt.active { background: rgba(211, 188, 142, .10); color: var(--gold-lt); }
 .rf-opt-elem img { width: 18px; height: 18px; object-fit: contain; }

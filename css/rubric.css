@@ -61,7 +61,6 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.score-block-head .rubric-tune-btn:hover { color: #e7e0d0; }
 .score-block-head .rubric-tune-btn::after { content: ' ▾'; }
 .score-block-head .rubric-tune-btn[aria-expanded='true']::after { content: ' ▴'; }
 .score-block-head .rubric-tune-list {

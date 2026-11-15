@@ -110,7 +110,10 @@ export const state = {
   scoreMode: 'miao',
   /* 首页排序：key = level(角色等级) / mark(评价等级) / time(数据时间)；dir = asc|desc。
      默认按评价等级降序，和改之前「网格按评分从高到低」的表现一致。 */
-  sort: [{ key: 'mark', dir: 'desc' }]
+  sort: [{ key: 'mark', dir: 'desc' }],
+  /* 首页删除模式：开了才给 7 天前的角色画 ×；picked 攒着待删的 id，确认后一次删掉 */
+  manage: false,
+  deletePicked: new Set()
 }
 
 export const T = (key, vars) => {
@@ -236,6 +239,24 @@ export function hitMark (n) {
   return svg
 }
 
+/* 垃圾桶：删除动作的图标。描边用 currentColor，按钮变红 / 高亮时图标自己跟着变，
+   CSS 不用为每种状态再配一遍色。三处共用：筛选条入口、底部执行钮、确认框主按钮。 */
+export function trashIcon () {
+  const NS = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 16 16')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(NS, 'path')
+  path.setAttribute('d', 'M2.8 4.2h10.4M5.6 4.2V2.6h4.8v1.6M4.2 4.2l.6 9.2c.04.6.5 1 1.1 1h4.2c.6 0 1.06-.4 1.1-1l.6-9.2M6.6 6.8v4.8M9.4 6.8v4.8')
+  path.setAttribute('fill', 'none')
+  path.setAttribute('stroke', 'currentColor')
+  path.setAttribute('stroke-width', '1.4')
+  path.setAttribute('stroke-linecap', 'round')
+  path.setAttribute('stroke-linejoin', 'round')
+  svg.append(path)
+  return svg
+}
+
 /* 图片加载失败时隐藏自己，让 CSS 占位露出来 */
 export function imgError (img) { img.style.display = 'none' }
 
@@ -329,6 +350,8 @@ export function applyView (view) {
   if (switched) {
     state.sort = [{ key: 'mark', dir: 'desc' }]
     state.filter = { elem: [], rank: [], weight: [], set: [], star: [] }
+    state.manage = false
+    state.deletePicked.clear()
   }
   syncUrl()
   renderAll()

@@ -562,9 +562,6 @@
   background: rgba(255, 255, 255, .38);
   border-radius: 2px;
 }
-.score-block.miao .artis .weapon .weapon-desc-cont::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, .55);
-}
 @supports not selector(::-webkit-scrollbar) {
   .score-block.miao .artis .weapon .weapon-desc-cont {
     scrollbar-width: thin;

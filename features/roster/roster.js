@@ -9,7 +9,8 @@
  *    state.scoreMode 管的是画像区两个角显示哪套评分（喵喵 / YSIN），两件事互不相干。
  */
 
-import { $, state, T, el, setBg, rankOf, weaponFallback, imgError, openDetail, reg, refreshRosterGrid } from '../../core.js'
+import { $, state, T, el, setBg, rankOf, weaponFallback, imgError, trashIcon, openDetail, reg, refreshRosterGrid, api, uidApiUrl, applyView, banner } from '../../core.js'
+import { openDialog } from '../dialog.js'
 import { sortAvatars, hasYsinSort } from './sort.js'
 import { filteredAvatars } from './filter-options.js'
 import { ysinScoreOf, ensureScores, scoresReady } from './score.js'
@@ -92,7 +93,41 @@ function renderCardTop (av) {
 
   const top = el('div', 'cc-top')
   top.append(bg, face, elem, lv, score, badge)
+  /* 删除模式下右上角让给角标，等级胶囊收起来，别叠在一起。
+     角标本身挂到卡片上（见 renderDeleteMark）：它得留在虚化的子树外面。 */
+  if (state.manage) top.classList.add('cc-can-del')
   return top
+}
+
+/* 删除模式的角标：能选的是空圈，选中后圈里出 ×（标记由 CSS 按 .picked 挂）；
+   不能选的是锁，卡片不动。
+   挂在 .char-card 上而不是画像区里 —— 选中时画像区要整体虚化，
+   角标在子树外才不会跟着一起淡，否则红圈里的 × 也糊没了。 */
+function renderDeleteMark (av) {
+  if (av.deletable) return el('span', 'cc-del')
+  const lock = el('span', 'cc-lock')
+  lock.append(lockIcon())
+  return lock
+}
+
+/* 锁图标：删除模式下挂在「不能删」的卡片右上角，和能删那批的白 × 同一个位置、
+   成对出现 —— 一眼分得清「这张能选」和「这张锁着」。
+   线框锁（开口锁环 + 圆角锁体 + 钥匙孔）。锁体画宽、描边加粗：卡片上实际只有
+   十几像素，细线加窄锁体会糊成一根竖条。 */
+function lockIcon () {
+  const NS = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 16 16')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(NS, 'path')
+  path.setAttribute('d', 'M5.2 7.2V5.4a2.8 2.8 0 0 1 5.6 0v1.8M4 7.2h8a1.2 1.2 0 0 1 1.2 1.2v4.4a1.2 1.2 0 0 1-1.2 1.2H4a1.2 1.2 0 0 1-1.2-1.2V8.4A1.2 1.2 0 0 1 4 7.2zM8 9.4v2')
+  path.setAttribute('fill', 'none')
+  path.setAttribute('stroke', 'currentColor')
+  path.setAttribute('stroke-width', '1.7')
+  path.setAttribute('stroke-linecap', 'round')
+  path.setAttribute('stroke-linejoin', 'round')
+  svg.append(path)
+  return svg
 }
 
 /*
@@ -186,11 +221,32 @@ function buildFoot (av) {
  * 一张角色卡 = 上半块（画像，两种视图共用）+ 下半块（buildFoot，随视图切换）。
  * 卡片元素 ↔ avatar 记进 cardAvatar（见文件头），切视图时靠它把下半块就地换掉，不用重建整张卡。 */
 function renderCard (av) {
-  const card = el('div', 'char-card')
+  /* 筛选 / 排序会重建网格，选中态得从 state 里带回来，不能只存在 DOM 的 class 上 */
+  const card = el('div', 'char-card' + (state.deletePicked.has(av.avatarId) ? ' picked' : ''))
   card.append(renderCardTop(av), buildFoot(av))
+  /* 角标放在两块之后 append，压在最上层 */
+  if (state.manage) card.append(renderDeleteMark(av))
   /* 评分区的内容按当前口径填（喵喵评分 / YSIN 评分） */
   paintScores(card, av)
-  card.addEventListener('click', () => openDetail(av.avatarId))
+  /* 删除模式下整张卡就是选中区：点哪儿都只切换选中，明细页不打开。
+     只有 7 天前的角色能选，新鲜的点了没反应 —— 选了后端也删不掉。 */
+  if (state.manage) {
+    if (av.deletable) {
+      card.classList.add('del-ok')
+      card.setAttribute('aria-label', T('deleteScores'))
+      card.addEventListener('click', () => {
+        const id = av.avatarId
+        if (state.deletePicked.has(id)) state.deletePicked.delete(id)
+        else state.deletePicked.add(id)
+        card.classList.toggle('picked', state.deletePicked.has(id))
+        syncDeleteBar()
+      })
+    } else {
+      card.classList.add('del-lock')
+    }
+  } else {
+    card.addEventListener('click', () => openDetail(av.avatarId))
+  }
   cardAvatar.set(card, av)
   return card
 }
@@ -199,7 +255,7 @@ function renderCard (av) {
  * 套装图标：一套一个图标放在它自己那行最左边（图标 + 名字 + 件数同一行），两套就是两行、
  * 每行各一个图标，所以「第几个图标 = 第几行字」由结构保证，不靠算偏移。
  * 用花（1 号位）当代表图：每套都出全五件、部位图不缺，且花（和羽）造型差别最大，
- * 沙/杯/冠缩到 17cqw 分不出来。图是 tools/gen_flower.py 预处理过的（裁透明边、缩 96px）。 */
+ * 沙/杯/冠缩到 17cqw 分不出来。图是 tools/gen_thumbs.py 预处理过的（裁透明边、缩 96px）。 */
 function setIcon (src) {
   const slot = el('div', 'ci-slot')
   const i = el('img')
@@ -208,6 +264,97 @@ function setIcon (src) {
   i.onerror = () => imgError(i)
   slot.append(i)
   return slot
+}
+
+/* ───────────────────────── 删除 7 天前的评分数据 ─────────────────────────
+ * × 管「哪些能删、删几个」，垃圾桶管「执行删除」：筛选条那只进管理模式，
+ * 底部红色那只带 × 个数、点它开确认，确认框里的红色垃圾桶才是最后一步。
+ * 整张卡点一下就选中 / 取消，选中的攒在 state.deletePicked。
+ * 按钮上不写文字，完整说明压在确认框标题和 aria-label 里。 */
+
+function syncDeleteBar () {
+  const bar = document.querySelector('#view-roster .del-bar')
+  if (bar) bar.hidden = !state.manage
+  const go = document.querySelector('#view-roster .del-go')
+  if (go) {
+    /* 图标是按钮的常驻部分，只改数字那一段，别把整块 textContent 覆盖了 */
+    const n = go.querySelector('.del-go-n')
+    if (n) n.textContent = `× ${state.deletePicked.size}`
+    go.disabled = state.deletePicked.size === 0
+  }
+}
+
+/* 确认框里的待删头像：认人比认数字快，一眼看得出选的是不是自己想删的那几个。
+   顺序沿用名单顺序（后端给的），不按点击顺序 —— 换个筛选再回来也不会乱。
+   已选的可能不在当前筛选里，所以从整份名单找，不用 filteredAvatars。
+   只用 face 这张方图：splash 是竖版立绘，裁成小方图只剩一截，认不出是谁。
+   没有 face 的角色直接跳过，不占位（图挂了由 imgError 收掉）。 */
+function deletePickedFaces () {
+  const byId = new Map((state.view?.avatars || []).map(av => [av.avatarId, av]))
+  const wrap = el('div', 'del-faces')
+  for (const av of byId.values()) {
+    if (!state.deletePicked.has(av.avatarId)) continue
+    const src = av.imgs?.face
+    if (!src) continue
+    const pic = el('img', 'del-face')
+    pic.src = src
+    pic.alt = ''
+    pic.onerror = () => imgError(pic)
+    wrap.append(pic)
+  }
+  return wrap
+}
+
+function renderDeleteBar () {
+  const bar = el('div', 'del-bar')
+  const go = el('button', 'del-go')
+  go.type = 'button'
+  go.append(trashIcon(), el('span', 'del-go-n', '× 0'))
+  go.setAttribute('aria-label', T('deleteScores'))
+  go.addEventListener('click', () => {
+    const n = state.deletePicked.size
+    if (!n) return
+    const d = openDialog({
+      title: T('deleteScores'),
+      danger: true,
+      onOk: () => { void runDelete() }
+    })
+    /* 框里只有头像：几个、谁，看一眼就够，不再另写数字 */
+    const faces = deletePickedFaces()
+    d.body.append(faces)
+    /* 兜底：选中的角色全都缺 face（极少数没美术资源的）时留个数字，不然是一块空白 */
+    if (!faces.childElementCount) d.body.append(el('div', 'del-confirm-n', `× ${n}`))
+    /* 弹窗壳默认写「确定 / 取消」两个字，删除框换成图标：红色垃圾桶 = 删，× = 取消。
+       说明压进 aria-label，按钮上一个可见字都不留。 */
+    d.ok.textContent = ''
+    d.ok.append(trashIcon())
+    d.ok.setAttribute('aria-label', T('deleteScores'))
+    d.cancel.textContent = '×'
+    d.cancel.setAttribute('aria-label', T('filterCancel'))
+    d.cancel.classList.add('del-cancel')
+  })
+  bar.append(go)
+  return bar
+}
+
+async function runDelete () {
+  const ids = [...state.deletePicked]
+  if (!ids.length || !state.uid) return
+  try {
+    const result = await api(`accounts/${state.uid}/characters/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avatarIds: ids })
+    })
+    state.manage = false
+    state.deletePicked.clear()
+    /* 重新拉一份整包：删完后建议面板、可删标记都得跟着变，不能只在本地抠掉几张卡 */
+    applyView(await api(uidApiUrl(state.uid)))
+    /* 后端会再筛一遍，点了没删成的用「× 成功数 / 总数」报一下，不另写解释文案 */
+    if (result.skipped?.length) banner(`× ${result.deleted.length} / ${ids.length}`, 'err')
+  } catch (e) {
+    banner(e.message, 'err')
+  }
 }
 
 function renderRoster () {
@@ -246,9 +393,11 @@ function renderRoster () {
   }
 
   box.append(reg.renderFilterBar?.(view))
+  box.append(renderDeleteBar())
   const slot = el('div', 'rf-grid')
   box.append(slot)
   renderRosterGrid(slot)
+  syncDeleteBar()
 
   /* YSIN 分数什么时候要拉：显示口径是 YSIN 时要，按 YSIN 分数排序时也要 ——
      同一份数据有缓存，两种情况都只要一份（见 score.js 的 ensureScores）。 */
@@ -315,6 +464,15 @@ function swapRosterFoot () {
     card.append(buildFoot(av))
   }
   fitRosterGrid(slot)
+}
+
+/* 管理模式的总开关：状态、卡片上的 ×、下面那条一起换，筛选条那颗按钮只管高亮 */
+reg.toggleManage = () => {
+  state.manage = !state.manage
+  state.deletePicked.clear()
+  refreshRosterGrid()
+  syncDeleteBar()
+  return state.manage
 }
 
 reg.renderRoster = renderRoster

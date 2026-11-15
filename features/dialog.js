@@ -40,10 +40,12 @@ export function closeModal () {
 }
 
 /**
- * 开一个弹窗，返回 { body, count, close } —— 内容由调用方自己往 body 里塞。
- * onOk 在关窗之后调用；onClear 给了就在左下角出「清空」钮。
+ * 开一个弹窗，返回 { body, count, ok, cancel, close } —— 内容由调用方自己往 body 里塞，
+ * 想把两颗按钮换成图标就改 ok / cancel。
+ * onOk 在关窗之后调用；onClear 给了就在左下角出「清空」钮；
+ * danger=true 把确定钮换成红色，给删除这类不可撤销的动作。
  */
-export function openDialog ({ title, onOk, onClear }) {
+export function openDialog ({ title, onOk, onClear, danger = false }) {
   closeModal()
 
   const mask = el('div', 'rf-mask')
@@ -77,7 +79,7 @@ export function openDialog ({ title, onOk, onClear }) {
   cancel.type = 'button'
   cancel.textContent = T('filterCancel')
   cancel.addEventListener('click', () => closeModal())
-  const ok = el('button', 'rf-btn primary')
+  const ok = el('button', 'rf-btn primary' + (danger ? ' danger' : ''))
   ok.type = 'button'
   ok.textContent = T('filterOk')
   ok.addEventListener('click', () => { closeModal(); onOk?.() })
@@ -94,7 +96,7 @@ export function openDialog ({ title, onOk, onClear }) {
   escHandler = (e) => { if (e.key === 'Escape') closeModal() }
   addEventListener('keydown', escHandler)
   ok.focus()
-  return { modal, body, count, clear, close: closeModal }
+  return { modal, body, count, clear, ok, cancel, close: closeModal }
 }
 
 /* 只在模块加载时装一次 —— 放进 renderFilterBar 会每重绘一次叠一个监听。

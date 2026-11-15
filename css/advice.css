@@ -84,7 +84,6 @@
   transition: border-color .15s;
 }
 .advice-set[open] { border-color: var(--gold-line); }
-.advice-set:hover { border-color: var(--gold-line); }
 
 .advice-head {
   display: flex; align-items: center; gap: 9px;
@@ -196,14 +195,12 @@
   font: inherit; color: var(--ink-2); text-align: left;
   cursor: pointer;
 }
-.advice-line:hover { background: var(--bg-4); }
 /* 名字占一列（宽度由网格给，各行起点天然对齐）；54px 装得下 5 个汉字，更长的省略 */
 .advice-char {
   min-width: 0;
   font-size: 13px; color: var(--ink-2);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.advice-line:hover .advice-char { color: var(--ink); }
 
 /* 一件 = 一个标签（淡底 + 部位图 + 分）。`width: 100%` 撑满槽位，
    位数不同（6.9 / 35.3）也不会一格宽一格窄。
