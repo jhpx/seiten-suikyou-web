@@ -91,6 +91,9 @@
 /* 紧凑列：内容短（单字符档位、18px 图标），96px 一列太稀 —— 收窄到 40px、间距也收一点，
    让套装/等级这组一行就能排下，不空荡 */
 .rf-fchips-tight { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; }
+/* 部位名专用（生之花 / 时之沙这类三个字）：40px 一列会把三个字竖着叠起来，
+   76px 才放得下一行；auto-fit 让几个部位铺满整排，不留下半截空列 */
+.rf-fchips-slot { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 5px; }
 /* 元素专用：图标+短名要宽一点，且 auto-fit 把末尾空列收掉、整排铺满 ——
    几个元素就均分整行宽度。min 取 56px：比紧凑列 40 宽、又不会像 72 那样把第 7 个元素挤到第二行；
    英文元素名 Pyro/Hydro 也放得下（图标18+间距5+文字~30+内边距18 ≈ 71，56 时文字区略紧但单行不折） */

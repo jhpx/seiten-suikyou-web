@@ -8,7 +8,7 @@
  * ③ 筛选/排序只重画网格那一块（refreshRosterGrid），不重建筛选栏 ——
  *    重建会把下拉的选中态和展开态冲掉，交互断片。
  *
- * 筛选是一个漏斗按钮 + 一个**弹窗**：三个维度（元素 / 等级 / 权重）
+ * 筛选是一个漏斗按钮 + 一个**弹窗**：六组维度（稀有度 / 元素 / 套装 / 散件位置 / 等级 / 权重）
  * 都能多选 —— 维度内 OR、维度间 AND（选了火+水又选「吃暴击」，出的是「火或水里吃暴击的」）。
  * 弹窗（不是贴着按钮的小面板）是被逼出来的：小面板最宽只能到 300px，三组 chips 挤在里面
  * 要换行、要点中还得瞄准；而「勾三个元素再确定」本来就是一次大动作，给个大框更顺手。
@@ -25,7 +25,7 @@
 
 import { $, state, T, el, imgError, trashIcon, refreshRosterGrid, swapRosterFoot, reg } from '../../core.js'
 import { closeMenus, closeModal, openDialog } from '../dialog.js'
-import { rosterElems, rosterRanks, rosterSets, rosterStars, dropStaleFilter } from './filter-options.js'
+import { rosterElems, rosterRanks, rosterSets, rosterStars, rosterScatterPositions, dropStaleFilter } from './filter-options.js'
 import { sortPanel } from './sort.js'
 import { scoreSwitch } from './score.js'
 
@@ -53,6 +53,13 @@ function setOption (set) {
   node.append(img)
   /* value 用权威 setId（缺了退回 nameZh）：套装身份以它为准，同一个套不会裂成两组 */
   return { value: String(set.setId ?? set.nameZh), label: set.name, node }
+}
+
+/* 散件位置选项：文字借名单里那件圣遗物的 posName（后端按当前语言给），前端不另建部位名表。
+   同一部位取第一个有名字的就够 —— 部位名跟语言走、跟是哪件无关。 */
+function scatterPosOption (view, pos) {
+  const art = view.avatars.flatMap(a => a.artifacts || []).find(x => !x.empty && String(x.pos) === pos)
+  return { value: pos, label: art?.posName || pos }
 }
 
 /* 漏斗图标：上口宽、下管细的滤斗形。描边继承文字色（currentColor），
@@ -105,16 +112,19 @@ function filterModal (view, paintBadge) {
   const ranks = rosterRanks(view)
   const sets = rosterSets(view)
   const stars = rosterStars(view)
+  const scatterPos = rosterScatterPositions(view)
   dropStaleFilter('elem', elems)
   dropStaleFilter('rank', ranks)
   dropStaleFilter('set', sets.map(s => String(s.setId ?? s.nameZh)))
   dropStaleFilter('star', stars)
+  dropStaleFilter('scatterPos', scatterPos)
   const draft = {
     elem: [...state.filter.elem],
     rank: [...state.filter.rank],
     weight: [...state.filter.weight],
     set: [...state.filter.set],
-    star: [...state.filter.star]
+    star: [...state.filter.star],
+    scatterPos: [...state.filter.scatterPos]
   }
 
   /* groups 与 .rf-fchips 容器按 DOM 顺序一一对应，paint() 靠这个配对点亮 */
@@ -135,8 +145,8 @@ function filterModal (view, paintBadge) {
   const body = dlg.body
 
   /* groups 与 .rf-fchips 容器按 DOM 顺序一一对应，paint() 靠这个配对点亮。
-   * variant 决定列宽：'tight' 窄列（图标/单字符，96px 太稀）；'elem' 元素专用（图标+短名要宽一点、
-   * 且 auto-fit 把整排填满，不留空当）；不传则用默认 96px（权重长文字） */
+   * variant 决定列宽：'tight' 窄列（图标/单字符，96px 太稀）；'slot' 部位名专用（三个字，40px 会竖排）；
+   * 'elem' 元素专用（图标+短名要宽一点、且 auto-fit 把整排填满）；不传则用默认 96px（权重长文字） */
   const addGroup = (key, titleKey, items, variant) => {
     const g = el('div', 'rf-fgroup')
     g.append(el('div', 'rf-fgroup-title', T(titleKey)))
@@ -147,12 +157,14 @@ function filterModal (view, paintBadge) {
     groups.push({ key })
   }
 
-  /* 顺序：稀有度 → 元素 → 圣遗物套装 → 评价等级 → 评价权重。
-     稀有度 / 套装 / 等级内容都短（4★/图标/单字符），紧凑列一行排得下；元素图标+短名要宽一点，
-     用 'elem' 变体 auto-fit 铺满整排。 */
+  /* 顺序：稀有度 → 元素 → 圣遗物套装 → 散件位置 → 评价等级 → 评价权重。
+     散件位置紧挨套装：两组都在说「身上穿了什么」，挨着找起来顺手。
+     稀有度 / 套装 / 散件位置 / 等级内容都短（4★/图标/部位名/单字符），紧凑列一行排得下；
+     元素图标+短名要宽一点，用 'elem' 变体 auto-fit 铺满整排。 */
   addGroup('star', 'filterRarity', stars.map(s => ({ value: s, label: s + '★' })), 'tight')
   addGroup('elem', 'filterElem', elems.map(e => elemOption(view, e)), 'elem')
   addGroup('set', 'filterSet', sets.map(s => setOption(s)), 'tight')
+  addGroup('scatterPos', 'filterScatterPos', scatterPos.map(pos => scatterPosOption(view, pos)), 'slot')
   addGroup('rank', 'filterRank', ranks.map(r => ({ value: r, label: r })), 'tight')
   /* 权重那四个选项是固定的 taxonomy，不按名单裁剪 —— 点出空结果也是有效信息
      （「我这号里没人吃防御」），裁剪掉反而看不出来 */
@@ -187,7 +199,7 @@ function filterPanel (view) {
   btn.append(funnelIcon(), badge)
 
   const paintBadge = () => {
-    const n = state.filter.elem.length + state.filter.rank.length + state.filter.weight.length + state.filter.set.length + state.filter.star.length
+    const n = state.filter.elem.length + state.filter.rank.length + state.filter.weight.length + state.filter.set.length + state.filter.star.length + state.filter.scatterPos.length
     badge.textContent = n ? String(n) : ''
     badge.classList.toggle('on', n > 0)
     btn.classList.toggle('active', n > 0)

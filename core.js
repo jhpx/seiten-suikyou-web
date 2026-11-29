@@ -95,11 +95,10 @@ export const state = {
   ui: {},
   /* 首页「按属性权重筛选」的选项（{ key, label }），随语言从 /api/meta 拿 —— 前端不写死词条名 */
   weightOptions: [],
-  /* 首页筛选：elem / rank / weight 各是一个数组 —— 每个维度都能多选
+  /* 首页筛选：每个维度一个数组，都能多选
      （维度内 OR、维度间 AND：选了火+水又选 SSS，出的是「火或水里的 SSS」）。
-     空数组 = 不限。
      空数组 = 不限。不持久化 —— 筛选是「在这份名单里找人」的临时动作。 */
-  filter: { elem: [], rank: [], weight: [], set: [], star: [] },
+  filter: { elem: [], rank: [], weight: [], set: [], star: [], scatterPos: [] },
   /* 首页卡片显示模式：weapon = 武器块（默认）/ artis = 圣遗物套装块 */
   rosterMode: 'weapon',
   /* YSIN 总开关：由 /api/meta 的 ysinEnabled 给，默认开。
@@ -349,7 +348,7 @@ export function applyView (view) {
   state.uid = uid
   if (switched) {
     state.sort = [{ key: 'mark', dir: 'desc' }]
-    state.filter = { elem: [], rank: [], weight: [], set: [], star: [] }
+    state.filter = { elem: [], rank: [], weight: [], set: [], star: [], scatterPos: [] }
     state.manage = false
     state.deletePicked.clear()
   }

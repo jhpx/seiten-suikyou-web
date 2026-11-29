@@ -56,6 +56,33 @@ export function rosterStars (view) {
   return [...new Set(view.avatars.map(a => String(a.star || 5)))].sort((a, b) => b - a)
 }
 
+/* 散件部位：那一格穿的圣遗物，所属套装在这人身上只有 1 件（没凑齐 2 件、吃不到套装效果）。
+ * 套装身份用 setId，和 rosterSets / 刷取建议一个口径，译名变了也不会把同一套算成两套；
+ * 没有 setId 的件本来就是散件，按部位单独算一组，必然命中。
+ * 部位号存字符串 —— chip 的 dataset.val 是字符串，放数字会 strict equal 不上。 */
+export function scatterPosOf (a) {
+  const count = new Map()
+  const keyOf = art => art.setId != null ? `s${art.setId}` : `p${art.pos}`
+  for (const art of a.artifacts || []) {
+    if (art.empty) continue
+    const key = keyOf(art)
+    count.set(key, (count.get(key) || 0) + 1)
+  }
+  const pos = new Set()
+  for (const art of a.artifacts || []) {
+    if (art.empty) continue
+    if (count.get(keyOf(art)) === 1) pos.add(String(art.pos))
+  }
+  return pos
+}
+
+/* 候选只列名单里真有人穿了散件的部位，顺序按花羽沙杯冠 */
+export function rosterScatterPositions (view) {
+  const have = new Set()
+  for (const a of view.avatars) for (const p of scatterPosOf(a)) have.add(p)
+  return [...have].sort((x, y) => Number(x) - Number(y))
+}
+
 /* 换了 UID 之后，旧条件可能在这份名单里根本不存在 —— 那时 chips 全不激活、
    网格却是空的，看着像 bug。不成立的值就地剔除，整组空了就是「不限」。
    多选版：把每个维度里不在候选中的值过滤掉（原来单值版是直接清空整键）。 */
@@ -79,4 +106,6 @@ export function filteredAvatars (view) {
        单件不激活套装效果，一件也当「穿了这套」会筛出一堆沾边的角色。
        身份用权威 setId（缺了退回 nameZh），同一个套不会裂成两组 */
     .filter(a => !f.set.length || (a.sets || []).some(s => s.count >= 2 && f.set.includes(String(s.setId ?? s.nameZh))))
+    /* 散件位置：身上有该部位的散件就算命中（维度内 OR），和套装筛选互不冲突 */
+    .filter(a => !f.scatterPos.length || [...scatterPosOf(a)].some(p => f.scatterPos.includes(p)))
 }
