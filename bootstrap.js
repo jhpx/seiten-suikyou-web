@@ -20,7 +20,7 @@ import './features/sim/sim.js'
 import './features/report/report-shot.js'
 import { loadMeta, applyStaticUi, changeLocale } from './features/i18n.js'
 import { persistUid, renderUidHistory } from './features/history.js'
-import { loadRegions } from './features/region.js'
+import { loadRegions, syncRegionsIfUnknown } from './features/region.js'
 import { $, state, T, el, api, uidApiUrl, banner, showLoading, applyView, renderAll, showView, reg, isValidUid, detectLocale } from './core.js'
 
 /* ── 整页缩放：全站只维护 600 一套版式 ──
@@ -87,6 +87,8 @@ async function loadUid (uid, { keepSelection = false, fallback = false } = {}) {
 async function fetchUid (uid) {
   if (state.busy) return
   state.busy = true
+  /* 状态灯全灰时趁这次刷新补拉一次；和账号数据并行，谁也不等谁 */
+  void syncRegionsIfUnknown()
   const btn = $('fetch')
   btn.disabled = true
   btn.textContent = T('fetching')
